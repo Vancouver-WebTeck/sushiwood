@@ -58,8 +58,10 @@ const isDisabledDate = (date: Date) => {
   const month = date.getMonth(); // 0-based (Dec = 11)
   const day = date.getDate();
 
-  // December 22 or December 25
-  return month === 11 && (day === 22 || day === 25);
+  // Holiday closure: December 25 through January 4
+  const isLateDecember = month === 11 && day >= 25;
+  const isEarlyJanuary = month === 0 && day <= 4;
+  return isLateDecember || isEarlyJanuary;
 };
 
 // Canadian phone number regex
@@ -73,18 +75,9 @@ const formSchema = z.object({
     .date({
       required_error: "A date of reservation is required.",
     })
-    .refine(
-      (date) => {
-        const month = date.getMonth();
-        const day = date.getDate();
-
-        // Block December 22 & 25
-        return !(month === 11 && (day === 22 || day === 25));
-      },
-      {
-        message: "Reservations are not available on December 22 or 25.",
-      }
-    ),
+    .refine((date) => !isDisabledDate(date), {
+      message: "Reservations are not available from December 25 to January 4.",
+    }),
   time: z.string({
     required_error: "Please select the timezone to book.",
   }),
